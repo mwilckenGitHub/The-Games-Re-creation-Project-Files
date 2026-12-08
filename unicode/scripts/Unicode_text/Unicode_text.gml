@@ -44,8 +44,17 @@ function Unicode_text() : Text_properties() constructor
     /// @returns {String} Full Unicode case mapping, including expansions and contextual final sigma.
     static change_case = function(_text, _style)
     {
+        return string_join_ext("", case_segments(_text, _style));
+    };
+
+    /// @ignore Keep one output fragment per input scalar. Evaluate context across the whole string.
+    /// @param {String} _text Source text.
+    /// @param {String} _style One of "lower", "upper", or "title".
+    /// @returns {Array<String>} Mapped fragments in source order, including multi-scalar expansions.
+    static case_segments = function(_text, _style)
+    {
         if (!is_string(_text) || !array_contains(["upper","lower","title"], _style)) throw "Invalid Unicode casing request.";
-        if (_text == "") return "";
+        if (_text == "") return [];
         var lookup = method(self, properties);
         var size = string_length(_text);
         var state = {chars: array_create(size), properties_by_char: array_create(size), lookup_scalar: lookup};
@@ -85,7 +94,7 @@ function Unicode_text() : Text_properties() constructor
             else if (is_array(mapping)) state.chars[i] = mapping[mode];
             if ((flags & (1 << 24)) == 0) preceded_by_cased = cased;
         }
-        return string_join_ext("", state.chars);
+        return state.chars;
     };
 
     if (is_undefined(case_data.mappings))
@@ -118,12 +127,10 @@ function Unicode_text() : Text_properties() constructor
 }
 
 
-/// @description Fold Unicode case differences for locale-neutral matching.
-/// @param {String} _text Original text.
-/// @returns {String} A search key using the Unicode common and full case-fold mappings.
-function unicode_casefold(_text)
+/// @ignore Read the project case-folding table once for GML and standalone HTML search.
+/// @returns {Struct} Read-only mapping from scalar values to folded text.
+function __uct_casefold_mappings()
 {
-    if (string_byte_length(_text)==string_length(_text)) return string_lower(_text);
     static folds=undefined;
     if (is_undefined(folds))
     {
@@ -146,7 +153,16 @@ function unicode_casefold(_text)
         finally { file_text_close(handle); }
         folds=mappings;
     }
-    var state={mappings:folds,parts:[]};
+    return folds;
+}
+
+/// @description Fold Unicode case differences for locale-neutral matching.
+/// @param {String} _text Original text.
+/// @returns {String} A search key using the Unicode common and full case-fold mappings.
+function unicode_casefold(_text)
+{
+    if (string_byte_length(_text)==string_length(_text)) return string_lower(_text);
+    var state={mappings:__uct_casefold_mappings(),parts:[]};
     string_foreach(_text,method(state,function(_char,_position)
     {
         array_push(parts,mappings[$ string(ord(_char))] ?? _char);
@@ -311,4 +327,38 @@ function Unicode_normalizer() constructor
         }
     }
     finally { file_text_close(handle); }
+}
+
+/// @ignore Extract a one-based range of scalars in every runner.
+/// @param {String} _text Source text.
+/// @param {Real} _first First scalar position, clamped to one.
+/// @param {Real} _count Maximum scalar count.
+/// @returns {String} The requested text range.
+function __uct_text_slice(_text,_first,_count)
+{
+    if (os_browser==browser_not_a_browser) return string_copy(_text,_first,_count);
+    var length=string_length(_text), first=max(_first,1);
+    var count=min(_count,length-first+1);
+    if (count<=0) return "";
+    if (first==1 && count==length) return _text;
+    if (string_byte_length(_text)==length) return string_copy(_text,first,count);
+
+    // The HTML5 runner can miscount both halves of a surrogate pair while copying a range.
+    var characters=array_create(count);
+    for (var i=0;i<count;++i) characters[i]=string_char_at(_text,first+i);
+    return string_join_ext("",characters);
+}
+
+/// @ignore Search from a one-based scalar position, returning zero when the needle is absent.
+/// @param {String} _needle Text to find.
+/// @param {String} _text Source text.
+/// @param {Real} _first First scalar position to search.
+/// @returns {Real} One-based scalar position, or zero.
+function __uct_text_find_from(_needle,_text,_first)
+{
+    if (os_browser==browser_not_a_browser || string_byte_length(_text)==string_length(_text))
+        return string_pos_ext(_needle,_text,_first);
+    var suffix=__uct_text_slice(_text,_first,string_length(_text)-_first+1);
+    var found=string_pos(_needle,suffix);
+    return found>0 ? found+_first-1 : 0;
 }

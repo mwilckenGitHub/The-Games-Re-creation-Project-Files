@@ -25,7 +25,7 @@ def add_file(archive, name, content):
 
 def build_archive(template, scripts, project, output):
     name = "Unicode With String Functions"
-    version = "1.1.0"
+    version = "1.1.1"
     asset_names = ("Unicode", "Unicode_text", "Text_properties", "Graphemes", "Word_breaks")
     with ZipFile(template) as archive:
         metadata = read_metadata(archive.read("metadata.json"))

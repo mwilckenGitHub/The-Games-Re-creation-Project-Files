@@ -1,6 +1,6 @@
 # Unicode With String Functions for GameMaker
 
-Version 1.1.0 includes Unicode 18.0.0 character data and native GML scripts. The legacy functions for filtering letters, digits, punctuation, symbols, control characters and whitespace keep their existing names. Uppercase, lowercase and titlecase use full Unicode mappings, including multi-character expansions and contextual Greek sigma. The package also exposes `unicode_casefold()`, `unicode_nfc()`, `unicode_search_key()`, `Graphemes` and `Word_breaks`.
+Version 1.1.1 includes Unicode 18.0.0 character data and the current Toolbox GML sources. The legacy functions for filtering letters, digits, punctuation, symbols, control characters and whitespace keep their existing names. Uppercase, lowercase and titlecase use full Unicode mappings, including multi-character expansions and contextual Greek sigma. Case conversion retains a mapping from each input scalar to its output fragment, and the package includes Toolbox’s supplementary-character range helpers. Public search and navigation helpers include `unicode_casefold()`, `unicode_nfc()`, `unicode_search_key()`, `Graphemes` and `Word_breaks`.
 
 Import the .yymps through **Tools → Import Local Package**. Include all five script assets and the Unicode Included Files. The runtime reads the bundled CSVs on demand. No network access or native extension is required.
 
@@ -32,9 +32,9 @@ python3 unicode/build_tables.py --fetch \
   --fixture-dir build/unicode-fixtures
 python3 unicode/verify_tables.py build/ucd-cache build/unicode-project/datafiles/Unicode
 python3 unicode/package_asset.py \
-  --base-package 'Unicode With String Functions.yymps' \
+  --base-package unicode/package-template.yymps \
   --scripts unicode/scripts --project-dir build/unicode-project \
-  --output 'build/Unicode With String Functions-1.1.0.yymps'
+  --output 'build/Unicode With String Functions-1.1.1.yymps'
 ```
 
 The first run downloads the named files from the versioned Unicode Character Database. The pinned SHA-256 hashes in `sources.json` apply to downloaded files and cache hits. Subsequent builds can omit `--fetch` to require a verified local cache. To update the Unicode version, review the upstream release, source paths and hashes together, then regenerate the tables and rerun conformance tests.
